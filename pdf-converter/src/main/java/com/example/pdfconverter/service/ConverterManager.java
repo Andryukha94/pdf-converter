@@ -2,6 +2,7 @@ package com.example.pdfconverter.service;
 
 import com.example.pdfconverter.dto.ConvertRequestEvent;
 import com.example.pdfconverter.dto.ConvertResultEvent;
+import com.example.pdfconverter.exception.MinioUnavailableException;
 import com.example.pdfconverter.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ConverterOrchestrator {
+public class ConverterManager {
 
     private static final String PDF_CONTENT_TYPE = "application/pdf";
 
@@ -63,13 +64,13 @@ public class ConverterOrchestrator {
                     .error(null)
                     .build();
 
+        } catch (MinioUnavailableException e) {
+            throw e;
         } catch (Exception e) {
-
             log.warn(
                     "Конвертация файла завершена с ошибкой: bucket={}, objectKey={}, correlationId={}, error={}",
                     event.getBucket(), event.getObjectKey(), event.getCorrelationId(), e.getClass().getSimpleName()
             );
-
             return ConvertResultEvent.builder()
                     .correlationId(event.getCorrelationId())
                     .bucket(event.getBucket())

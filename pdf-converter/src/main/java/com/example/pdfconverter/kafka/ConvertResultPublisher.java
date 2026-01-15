@@ -15,7 +15,14 @@ public class ConvertResultPublisher {
     @Value("${app.kafka.output-topic}")
     private String outputTopic;
 
-    public void publish(ConvertResultEvent event) {
+    @Value("${app.kafka.error-topic}")
+    private String errorTopic;
+
+    public void publishSuccess(ConvertResultEvent event) {
         kafkaTemplate.send(outputTopic, event.getCorrelationId(), event);
+    }
+
+    public void publishError(ConvertResultEvent event) {
+        kafkaTemplate.send(errorTopic, event.getCorrelationId(), event);
     }
 }

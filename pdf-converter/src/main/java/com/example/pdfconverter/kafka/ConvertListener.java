@@ -2,7 +2,8 @@ package com.example.pdfconverter.kafka;
 
 import com.example.pdfconverter.dto.ConvertRequestEvent;
 import com.example.pdfconverter.dto.ConvertResultEvent;
-import com.example.pdfconverter.service.ConverterOrchestrator;
+import com.example.pdfconverter.exception.MinioUnavailableException;
+import com.example.pdfconverter.service.ConverterManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ConvertListener {
 
-    private final ConverterOrchestrator orchestrator;
+    private final ConverterManager manager;
     private final ConvertResultPublisher publisher;
 
     @KafkaListener(
@@ -19,7 +20,29 @@ public class ConvertListener {
             containerFactory = "kafkaListenerContainerFactory"
     )
     public void onMessage(ConvertRequestEvent event) {
-        ConvertResultEvent result = orchestrator.process(event);
-        publisher.publish(result);
+
+        try {
+            ConvertResultEvent result = manager.process(event);
+
+            if (ConvertResultEvent.STATUS_SUCCESS.equals(result.getStatus())) {
+                publisher.publishSuccess(result);
+            } else {
+                publisher.publishError(result);
+            }
+
+        } catch (MinioUnavailableException e) {
+            throw e;
+
+        } catch (Exception e) {
+            ConvertResultEvent failed = ConvertResultEvent.builder()
+                    .correlationId(event.getCorrelationId())
+                    .bucket(event.getBucket())
+                    .objectKey(event.getObjectKey())
+                    .status(ConvertResultEvent.STATUS_FAILED)
+                    .error(e.getClass().getSimpleName())
+                    .build();
+
+            publisher.publishError(failed);
+        }
     }
 }

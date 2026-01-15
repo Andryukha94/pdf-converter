@@ -1,5 +1,6 @@
 package com.example.pdfconverter.storage;
 
+import com.example.pdfconverter.exception.MinioUnavailableException;
 import com.example.pdfconverter.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -7,6 +8,7 @@ import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
+import org.springframework.http.HttpStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -21,10 +23,10 @@ public class MinioStorageClient implements StorageService {
                     s3.getObjectAsBytes(GetObjectRequest.builder().bucket(bucket).key(objectKey).build());
             return bytes.asByteArray();
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
-                throw new NotFoundException();
+            if (e.statusCode() == HttpStatus.NOT_FOUND.value()) {
+                throw new NotFoundException(e);
             }
-            throw e;
+            throw new MinioUnavailableException(e);
         }
     }
 
