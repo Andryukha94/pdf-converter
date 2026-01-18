@@ -9,6 +9,14 @@ spring:
     output-topic: file.convert.result
     error-topic: file.convert.result.error
 
+  application:
+    name: pdf-converter
+
+  eureka:
+    client:
+      service-url:
+        defaultZone: http://localhost:8761/eureka
+
 app:
   kafka:
     input-topic: file.convert.request
@@ -32,3 +40,6 @@ logging:
     org.springframework.kafka: WARN
     org.apache.kafka: WARN
     org.apache.kafka.clients.consumer.ConsumerConfig: WARN
+
+server:
+  port: 8080
